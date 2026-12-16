@@ -57,6 +57,9 @@ Public Class Form2
         txt_instruktur.Clear()
         txt_biaya.Clear()
         txt_jadwal.Clear()
+
+        txt_idkursus.ReadOnly = False
+        BtnTambah.Enabled = True
     End Sub
 
     Public Sub Edit()
@@ -115,16 +118,24 @@ Public Class Form2
 
     Public Sub Delete()
         Using conn As New MySqlConnection(Form1.connectionString)
+            If String.IsNullOrWhiteSpace(txt_idkursus.Text) Then
+                MessageBox.Show("Pilih data kursus yang ingin dihapus terlebih dahulu!",
+                "Peringatan", MessageBoxButtons.OK, MessageBoxIcon.Warning)
+                Return
+            End If
+
             If MsgBox("Anda Yakin Untuk Menghapus Data Ini?", MsgBoxStyle.Question + vbYesNo) = vbYes Then
                 Try
                     conn.Open()
-                    Dim cmd As New MySqlCommand("DELETE FROM 'list_kursus' WHERE `id_kursus` = @id_kursus", conn)
+                    Dim cmd As New MySqlCommand("DELETE FROM `list_kursus` WHERE `id_kursus` = @id_kursus", conn)
                     cmd.Parameters.Clear()
                     cmd.Parameters.AddWithValue("@id_kursus", txt_idkursus.Text)
 
                     i = cmd.ExecuteNonQuery
                     If i > 0 Then
                         MessageBox.Show("Data Berhasil Dihapus!", "Data List Kursus", MessageBoxButtons.OK, MessageBoxIcon.Information)
+                        LoadDataGrid()
+                        Clear()
                     Else
                         MessageBox.Show("Data Gagal Dihapus!", "Error", MessageBoxButtons.OK, MessageBoxIcon.Asterisk)
                     End If

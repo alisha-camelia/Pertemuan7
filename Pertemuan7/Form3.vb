@@ -54,9 +54,12 @@ Public Class Form3
         txt_namapeserta.Clear()
         txt_kodepeserta.Clear()
         txt_email.Clear()
-        cb_gender.Text = ""
+        cb_gender.SelectedIndex = -1
         txt_alamat.Clear()
         txt_nohp.Clear()
+
+        txt_idpeserta.ReadOnly = False
+        BtnInsert.Enabled = True
     End Sub
 
     Public Sub Edit()
@@ -86,7 +89,9 @@ Public Class Form3
         End Using
     End Sub
 
-    Private Sub dgvlist_CellClick(sender As Object, e As DataGridViewCellEventArgs)
+    Private Sub dgvlist_CellClick(sender As Object, e As DataGridViewCellEventArgs) Handles dgvlist.CellClick
+        If e.RowIndex < 0 OrElse dgvlist.CurrentRow Is Nothing Then Return
+
         txt_idpeserta.Text = dgvlist.CurrentRow.Cells(0).Value
         txt_namapeserta.Text = dgvlist.CurrentRow.Cells(1).Value
         txt_kodepeserta.Text = dgvlist.CurrentRow.Cells(2).Value
@@ -102,16 +107,24 @@ Public Class Form3
 
     Public Sub Delete()
         Using conn As New MySqlConnection(Form1.connectionString)
+            If String.IsNullOrWhiteSpace(txt_idpeserta.Text) Then
+                MessageBox.Show("Pilih data peserta yang ingin dihapus terlebih dahulu!",
+                "Peringatan", MessageBoxButtons.OK, MessageBoxIcon.Warning)
+                Return
+            End If
+
             If MsgBox("Anda Yakin Untuk Menghapus Data Ini?", MsgBoxStyle.Question + vbYesNo) = vbYes Then
                 Try
                     conn.Open()
-                    Dim cmd As New MySqlCommand("DELETE FROM 'peserta' WHERE `id_peserta` = @id_peserta", conn)
+                    Dim cmd As New MySqlCommand("DELETE FROM `peserta` WHERE `id_peserta` = @id_peserta", conn)
                     cmd.Parameters.Clear()
                     cmd.Parameters.AddWithValue("@id_peserta", txt_idpeserta.Text)
 
                     i = cmd.ExecuteNonQuery
                     If i > 0 Then
                         MessageBox.Show("Data Berhasil Dihapus!", "Data Peserta", MessageBoxButtons.OK, MessageBoxIcon.Information)
+                        LoadDataGrid()
+                        Clear()
                     Else
                         MessageBox.Show("Data Gagal Dihapus!", "Error", MessageBoxButtons.OK, MessageBoxIcon.Asterisk)
                     End If

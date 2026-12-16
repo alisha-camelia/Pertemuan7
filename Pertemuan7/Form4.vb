@@ -56,13 +56,16 @@ Public Class Form4
         txt_idkursus.Clear()
         dtp_daftar.Value = Now
         check_status.CheckState = False
+
+        txt_idpendaftaran.ReadOnly = False
+        BtnInsert.Enabled = True
     End Sub
 
     Public Sub Edit()
         Using conn As New MySqlConnection(Form1.connectionString)
             Try
                 conn.Open()
-                Dim cmd As New MySqlCommand("INSERT TO `pendaftaran_kursus` SET `no_pendaftaran`= @no_pendaftaran,`id_peserta`= @id_peserta,`id_kursus`= @id_kursus,`tgl_daftar`= @tgl_daftar,`status_bayar`= @status_bayar WHERE `id_pendaftaran`= @id_pendaftaran", conn)
+                Dim cmd As New MySqlCommand("UPDATE `pendaftaran_kursus` SET `no_pendaftaran`= @no_pendaftaran,`id_peserta`= @id_peserta,`id_kursus`= @id_kursus,`tgl_daftar`= @tgl_daftar,`status_bayar`= @status_bayar WHERE `id_pendaftaran`= @id_pendaftaran", conn)
                 cmd.Parameters.Clear()
                 cmd.Parameters.AddWithValue("@id_pendaftaran", txt_idpendaftaran.Text)
                 cmd.Parameters.AddWithValue("@no_pendaftaran", txt_nopendaftaran.Text)
@@ -83,44 +86,58 @@ Public Class Form4
             End Try
         End Using
     End Sub
+    Private Sub dgvdaftar_CellClick(sender As Object, e As DataGridViewCellEventArgs) Handles dgvdaftar.CellClick
+        If e.RowIndex < 0 OrElse dgvdaftar.CurrentRow Is Nothing Then Return
 
-    Private Sub dgvlist_CellClick(sender As Object, e As DataGridViewCellEventArgs)
-        txt_idpendaftaran.Text = dgvdaftar.CurrentRow.Cells(0).Value
-        txt_nopendaftaran.Text = dgvdaftar.CurrentRow.Cells(1).Value
-        txt_idpeserta.Text = dgvdaftar.CurrentRow.Cells(2).Value
-        txt_idkursus.Text = dgvdaftar.CurrentRow.Cells(3).Value
-        dtp_daftar.Text = dgvdaftar.CurrentRow.Cells(4).Value
-        check_status.CheckState = dgvdaftar.CurrentRow.Cells(5).Value
+        txt_idpendaftaran.Text = dgvdaftar.CurrentRow.Cells(0).Value.ToString()
+        txt_nopendaftaran.Text = dgvdaftar.CurrentRow.Cells(1).Value.ToString()
+        txt_idpeserta.Text = dgvdaftar.CurrentRow.Cells(2).Value.ToString()
+        txt_idkursus.Text = dgvdaftar.CurrentRow.Cells(3).Value.ToString()
+        dtp_daftar.Value = CDate(dgvdaftar.CurrentRow.Cells(4).Value)
+
+        Dim statusVal As String =
+            dgvdaftar.CurrentRow.Cells("status_bayar").Value.ToString().Trim()
+        check_status.Checked = (statusVal.Equals("Lunas",
+            StringComparison.OrdinalIgnoreCase) OrElse statusVal = "1" OrElse
+            statusVal.Equals("True", StringComparison.OrdinalIgnoreCase))
 
         txt_idpendaftaran.ReadOnly = True
         BtnInsert.Enabled = False
     End Sub
 
     Public Sub Delete()
-        Using conn As New MySqlConnection(Form1.connectionString)
-            If MsgBox("Anda Yakin Untuk Menghapus Data Ini?", MsgBoxStyle.Question + vbYesNo) = vbYes Then
+        If String.IsNullOrWhiteSpace(txt_idpendaftaran.Text) Then
+            MessageBox.Show("Pilih data pendaftaran yang ingin dihapus terlebih
+                dahulu!", "Peringatan", MessageBoxButtons.OK, MessageBoxIcon.Warning)
+            Return
+        End If
+
+        If MsgBox("Anda Yakin Untuk Menghapus Data Ini?", MsgBoxStyle.Question +
+            vbYesNo) = vbYes Then
+            Using conn As New MySqlConnection(Form1.connectionString)
                 Try
                     conn.Open()
-                    Dim cmd As New MySqlCommand("DELETE FROM 'pendaftaran_kursus' WHERE `id_pendaftaran` = @id_pendaftaran", conn)
+                    Dim cmd As New MySqlCommand("DELETE FROM `pendaftaran_kursus`
+                        WHERE `id_pendaftaran` = @id_pendaftaran", conn)
                     cmd.Parameters.Clear()
-                    cmd.Parameters.AddWithValue("@id_pendaftaran", txt_idpendaftaran.Text)
+                    cmd.Parameters.AddWithValue("@id_pendaftaran",
+                        txt_idpendaftaran.Text)
 
-                    i = cmd.ExecuteNonQuery
+                    i = cmd.ExecuteNonQuery()
                     If i > 0 Then
-                        MessageBox.Show("Data Berhasil Dihapus!", "Data Pendaftaran Kursus", MessageBoxButtons.OK, MessageBoxIcon.Information)
+                        MessageBox.Show("Data Berhasil Dihapus!", "Data Pendaftaran
+                            Kursus", MessageBoxButtons.OK, MessageBoxIcon.Information)
+                        LoadDataGrid()
+                        Clear()
                     Else
-                        MessageBox.Show("Data Gagal Dihapus!", "Error", MessageBoxButtons.OK, MessageBoxIcon.Asterisk)
+                        MessageBox.Show("Data Gagal Dihapus!", "Error",
+                            MessageBoxButtons.OK, MessageBoxIcon.Asterisk)
                     End If
-
                 Catch ex As Exception
                     MsgBox(ex.Message)
-                Finally
-                    conn.Close()
                 End Try
-            Else
-                Return
-            End If
-        End Using
+            End Using
+        End If
     End Sub
 
     Private Sub BtnInsert_Click(sender As Object, e As EventArgs) Handles BtnInsert.Click
